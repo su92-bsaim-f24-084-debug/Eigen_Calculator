@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Eigenvalue Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream: #faf7f2;
+      --paper: #ffffff;
+      --ink: #1a1612;
+      --ink2: #3d3830;
+      --muted: #8a8378;
+      --rule: #e4ddd4;
+      --gold: #c8922a;
+      --gold-light: #f5e6c8;
+      --red: #c0392b;
+      --teal: #1a7a6e;
+      --teal-light: #d4f0eb;
+      --shadow: rgba(26,22,18,0.08);
+    }
+
+    body {
+      background: var(--cream);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      padding: 0 0 80px;
+    }
+
+    /* Top bar */
+    .topbar {
+      background: var(--ink);
+      color: var(--cream);
+      padding: 14px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 3px solid var(--gold);
+    }
+
+    .topbar-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      letter-spacing: 0.5px;
+    }
+
+    .topbar-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--gold);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 48px 24px 0;
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .hero h1 span { color: var(--gold); }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.5px;
+    }
+
+    .divider {
+      width: 60px;
+      height: 3px;
+      background: var(--gold);
+      margin: 18px auto;
+      border-radius: 2px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      box-shadow: 0 2px 16px var(--shadow);
+      padding: 36px;
+      margin-bottom: 28px;
+    }
+
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.15rem;
+      color: var(--ink);
+      margin-bottom: 24px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title .num {
+      background: var(--ink);
+      color: var(--cream);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 2px;
+      letter-spacing: 1px;
+    }
+
+    /* Size toggle */
+    .size-toggle {
+      display: flex;
+      background: var(--cream);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 4px;
+      gap: 4px;
+      width: fit-content;
+      margin: 0 auto 28px;
+    }
+
+    .size-btn {
+      padding: 9px 28px;
+      border: none;
+      border-radius: 3px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .size-btn.active {
+      background: var(--ink);
+      color: var(--cream);
+    }
+
+    /* Matrix input */
+    .matrix-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .brace {
+      font-size: 72px;
+      line-height: 1;
+      font-family: 'DM Mono', monospace;
+      color: var(--gold);
+      font-weight: 300;
+      opacity: 0.8;
+    }
+
+    .matrix-grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .matrix-grid.g3 { grid-template-columns: repeat(3, 72px); }
+    .matrix-grid.g2 { grid-template-columns: repeat(2, 72px); }
+
+    .matrix-grid input {
+      width: 72px;
+      height: 52px;
+      border: 1.5px solid var(--rule);
+      border-radius: 4px;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: 'DM Mono', monospace;
+      font-size: 1.05rem;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .matrix-grid input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px var(--gold-light);
+      background: #fff;
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    /* Calc button */
+    .btn-calc {
+      width: 100%;
+      padding: 15px;
+      background: var(--ink);
+      color: var(--cream);
+      border: none;
+      border-radius: 4px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: 0.95rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.18s, transform 0.1s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-calc:hover { background: #2d2820; }
+    .btn-calc:active { transform: scale(0.995); }
+    .btn-calc:disabled { background: var(--rule); color: var(--muted); cursor: not-allowed; }
+
+    /* Steps */
+    .step-block {
+      border-left: 3px solid var(--gold);
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      background: var(--paper);
+      border-radius: 0 4px 4px 0;
+      border-top: 1px solid var(--rule);
+      border-right: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      animation: slideIn 0.3s ease forwards;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .step-block h3 {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--gold);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .expr {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      background: var(--cream);
+      border: 1px solid var(--rule);
+      padding: 10px 16px;
+      border-radius: 4px;
+      display: inline-block;
+      word-break: break-word;
+      color: var(--ink2);
+    }
+
+    .lam-chip {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      background: var(--gold-light);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 5px 14px;
+      border-radius: 3px;
+      margin: 3px;
+    }
+
+    /* Methods layout */
+    .methods-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 640px) { .methods-wrap { grid-template-columns: 1fr; } }
+
+    .method-card {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px var(--shadow);
+    }
+
+    .method-head {
+      padding: 14px 20px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .method-head.sir {
+      background: #fff8f0;
+      border-bottom: 2px solid var(--gold);
+      color: var(--gold);
+    }
+
+    .method-head.ai {
+      background: #f0faf8;
+      border-bottom: 2px solid var(--teal);
+      color: var(--teal);
+    }
+
+    .method-body { padding: 16px; }
+
+    .ev-block {
+      background: var(--cream);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      animation: slideIn 0.3s ease forwards;
+    }
+
+    .ev-lam {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ev-lam.sir { color: var(--gold); }
+    .ev-lam.ai  { color: var(--teal); }
+
+    .step-tag {
+      background: var(--ink);
+      color: var(--cream);
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      padding: 2px 7px;
+      border-radius: 2px;
+      letter-spacing: 1px;
+    }
+
+    .vec-line {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--ink2);
+      line-height: 1.9;
+    }
+
+    .vec-line .vname {
+      color: var(--muted);
+      font-size: 11px;
+      margin-right: 4px;
+    }
+
+    /* Ratio note */
+    .ratio-note {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: var(--teal-light);
+      border: 1px solid var(--teal);
+      border-radius: 3px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--teal);
+    }
+
+    .ratio-note .ratio-label {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      opacity: 0.7;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    /* Matrix table */
+    .mtx { border-collapse: separate; border-spacing: 4px; font-family: 'DM Mono', monospace; font-size: 12px; }
+    .mtx td { background: var(--cream); border: 1px solid var(--rule); padding: 5px 12px; border-radius: 3px; text-align: center; min-width: 40px; }
+
+    /* Error */
+    .error-box {
+      display: none;
+      background: #fff5f5;
+      border: 1px solid var(--red);
+      border-left: 3px solid var(--red);
+      color: var(--red);
+      padding: 14px 18px;
+      border-radius: 4px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+
+    /* Loader */
+    .loader {
+      display: none;
+      text-align: center;
+      padding: 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 3px;
+    }
+
+    #results { display: none; }
+
+    .section-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+
+    .single-method { max-width: 440px; margin: 0 auto; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">Eigenvalue Calculator</div>
+    <div class="topbar-sub">Linear Algebra · Step by Step</div>
+  </div>
+  <div class="topbar-sub" style="color:var(--muted);">Sir Hamza vs AI Methods</div>
+</div>
+
+<div class="container">
+  <div class="hero">
+    <h1>Eigen<span>value</span> &amp; Vector</h1>
+    <div class="divider"></div>
+    <p>Enter matrix → get eigenvalues &amp; eigenvectors, two methods compared</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="num">INPUT</span> Matrix Setup</div>
+
+    <!-- Size toggle -->
+    <div class="size-toggle">
+      <button class="size-btn" id="btn2" onclick="setSize(2)">2 × 2</button>
+      <button class="size-btn active" id="btn3" onclick="setSize(3)">3 × 3</button>
+    </div>
+
+    <div class="matrix-area">
+      <div class="brace">[</div>
+      <div class="matrix-grid g3" id="matrixGrid"></div>
+      <div class="brace">]</div>
+    </div>
+
+    <button class="btn-calc" id="calcBtn" onclick="calculate()">Calculate Eigenvalues &amp; Vectors</button>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+  <div class="loader" id="loader">COMPUTING ...</div>
+
+  <div id="results">
+    <!-- Common steps -->
+    <div class="section-label">Step-by-Step Solution</div>
+    <div id="commonSteps" style="margin-bottom:32px;"></div>
+
+    <!-- Methods -->
+    <div class="section-label" id="methodsLabel">Eigenvector Methods</div>
+    <div id="methodsArea"></div>
+  </div>
+</div>
+
+<script>
+  let currentSize = 3;
+
+  const defaults3 = [8,-6,2,-6,7,-4,2,-4,3];
+  const defaults2 = [4,1,2,3];
+
+  function setSize(n) {
+    currentSize = n;
+    document.getElementById('btn2').classList.toggle('active', n === 2);
+    document.getElementById('btn3').classList.toggle('active', n === 3);
+    buildGrid(n);
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'none';
+  }
+
+  function buildGrid(n) {
+    const grid = document.getElementById('matrixGrid');
+    grid.className = `matrix-grid g${n}`;
+    grid.innerHTML = '';
+    const defs = n === 3 ? defaults3 : defaults2;
+    for (let i = 0; i < n * n; i++) {
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.step = 'any';
+      inp.placeholder = '0';
+      inp.value = defs[i] ?? 0;
+      inp.dataset.idx = i;
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const next = grid.querySelector(`[data-idx="${+inp.dataset.idx + 1}"]`);
+          if (next) next.focus();
+          else document.getElementById('calcBtn').focus();
+        }
+      });
+      grid.appendChild(inp);
+    }
+  }
+
+  async function calculate() {
+    const inputs = document.querySelectorAll('#matrixGrid input');
+    const values = Array.from(inputs).map(i => i.value.trim() || '0');
+    const btn = document.getElementById('calcBtn');
+    const loader = document.getElementById('loader');
+    const errorBox = document.getElementById('errorBox');
+    const results = document.getElementById('results');
+
+    btn.disabled = true;
+    loader.style.display = 'block';
+    errorBox.style.display = 'none';
+    results.style.display = 'none';
+
+    try {
+      const res = await fetch('/calculate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ matrix: values, size: currentSize })
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error);
+      renderResults(data);
+      results.style.display = 'block';
+    } catch (err) {
+      errorBox.textContent = '⚠  ' + err.message;
+      errorBox.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      loader.style.display = 'none';
+    }
+  }
+
+  function renderResults(data) {
+    // Common steps
+    const cs = document.getElementById('commonSteps');
+    cs.innerHTML = '';
+    ['step1','step2','step3','step4'].forEach((k, idx) => {
+      const s = data.steps[k];
+      const d = document.createElement('div');
+      d.className = 'step-block';
+      d.style.animationDelay = (idx * 0.07) + 's';
+      d.innerHTML = `<h3>${s.title}</h3><div>${s.content}</div>`;
+      cs.appendChild(d);
+    });
+
+    const area = document.getElementById('methodsArea');
+    area.innerHTML = '';
+    const label = document.getElementById('methodsLabel');
+
+    if (data.size === 3) {
+      label.textContent = 'Eigenvector Methods Compared';
+      const wrap = document.createElement('div');
+      wrap.className = 'methods-wrap';
+
+      // Sir Hamza
+      const sirPanel = document.createElement('div');
+      sirPanel.className = 'method-card';
+      sirPanel.innerHTML = `<div class="method-head sir">🧑‍🏫 Sir Hamza's Method</div><div class="method-body" id="sirBody"></div>`;
+      wrap.appendChild(sirPanel);
+
+      // AI method
+      const aiPanel = document.createElement('div');
+      aiPanel.className = 'method-card';
+      aiPanel.innerHTML = `<div class="method-head ai">🤖 Answer AI Chatbots Give</div><div class="method-body" id="aiBody"></div>`;
+      wrap.appendChild(aiPanel);
+
+      area.appendChild(wrap);
+
+      // Fill Sir Hamza
+      const sirBody = document.getElementById('sirBody');
+      data.sir_steps.forEach((s, idx) => {
+        const b = document.createElement('div');
+        b.className = 'ev-block';
+        b.style.animationDelay = (idx * 0.1) + 's';
+        b.innerHTML = `
+          <div class="ev-lam sir"><span class="step-tag">STEP ${s.step_num}</span> λ = ${s.lambda}</div>
+          <div style="margin-bottom:8px;">${s.matrix}</div>
+          <div class="vec-line"><span class="vname">x1 =</span> ${s.x1}</div>
+          <div class="vec-line"><span class="vname">x2 =</span> ${s.x2}</div>
+          <div class="vec-line"><span class="vname">x3 =</span> ${s.x3}</div>
+        `;
+        sirBody.appendChild(b);
+      });
+
+      // Fill AI
+      const aiBody = document.getElementById('aiBody');
+      data.correct_steps.forEach((s, idx) => {
+        s.vectors.forEach((v, vi) => {
+          const b = document.createElement('div');
+          b.className = 'ev-block';
+          b.style.animationDelay = (idx * 0.1 + vi * 0.05) + 's';
+          let ratioHtml = '';
+          if (v.ratio) {
+            ratioHtml = `<div class="ratio-note"><span class="ratio-label">Ratio (only ratio matters)</span>${v.ratio}</div>`;
+          }
+          b.innerHTML = `
+            <div class="ev-lam ai"><span class="step-tag">STEP ${s.step_num}</span> λ = ${s.lambda}</div>
+            <div class="vec-line"><span class="vname">x1 =</span> ${v.x1}</div>
+            <div class="vec-line"><span class="vname">x2 =</span> ${v.x2}</div>
+            <div class="vec-line"><span class="vname">x3 =</span> ${v.x3}</div>
+            ${ratioHtml}
+          `;
+          aiBody.appendChild(b);
+        });
+      });
+
+    } else {
+      // 2x2 — single method
+      label.textContent = 'Eigenvectors';
+      const wrap = document.createElement('div');
+      wrap.className = 'single-method';
+      const panel = document.createElement('div');
+      panel.className = 'method-card';
+      panel.innerHTML = `<div class="method-head ai">🤖 Eigenvectors</div><div class="method-body" id="aiBody2"></div>`;
+      wrap.appendChild(panel);
+      area.appendChild(wrap);
+
+      const body = panel.querySelector('#aiBody2');
+      data.correct_steps.forEach((s, idx) => {
+        s.vectors.forEach((v, vi) => {
+          const b = document.createElement('div');
+          b.className = 'ev-block';
+          b.style.animationDelay = (idx * 0.1) + 's';
+          let ratioHtml = '';
+          if (v.ratio) {
+            ratioHtml = `<div class="ratio-note"><span class="ratio-label">Ratio (only ratio matters)</span>${v.ratio}</div>`;
+          }
+          b.innerHTML = `
+            <div class="ev-lam ai"><span class="step-tag">STEP ${s.step_num}</span> λ = ${s.lambda}</div>
+            <div class="vec-line"><span class="vname">x1 =</span> ${v.x1}</div>
+            <div class="vec-line"><span class="vname">x2 =</span> ${v.x2}</div>
+            ${ratioHtml}
+          `;
+          body.appendChild(b);
+        });
+      });
+    }
+  }
+
+  // Init
+  buildGrid(3);
+</script>
+</body>
+</html>
